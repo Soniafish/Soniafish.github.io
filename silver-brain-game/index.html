@@ -135,8 +135,20 @@
   .spot { aspect-ratio: 1; padding: 0; background: var(--soft); border-width: 3px; }
   .spot:disabled { opacity: 1; cursor: default; }
   .spot.lit { background: var(--accent); border-color: var(--accent); }
+  .spot { position: relative; }
   .spot.right { background: var(--good); border-color: var(--good); }
   .spot.wrong { background: var(--bad); border-color: var(--bad); }
+  .spot.miss { background: var(--card); border: 4px dashed var(--good); }
+  .spot.right::after, .spot.wrong::after, .spot.miss::after { position: absolute; inset: 0; display: grid; place-items: center; font-size: clamp(1.2rem, 5vw, 2.2rem); font-weight: 900; line-height: 1; }
+  .spot.right::after { content: '✓'; color: #fff; }
+  .spot.wrong::after { content: '✗'; color: #fff; }
+  .spot.miss::after { content: '漏'; color: var(--good); font-size: clamp(1rem, 4vw, 1.7rem); }
+  .spot-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; margin: 12px 0 0; font-size: 1.1rem; font-weight: 700; }
+  .spot-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .spot-legend i { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 6px; font-style: normal; font-weight: 900; }
+  .spot-legend .lg-right { background: var(--good); color: #fff; }
+  .spot-legend .lg-wrong { background: var(--bad); color: #fff; }
+  .spot-legend .lg-miss { border: 3px dashed var(--good); color: var(--good); font-size: .8em; }
 
   /* 玩家 */
   #who { font-weight: 700; border-color: var(--accent); }
@@ -989,15 +1001,20 @@
       ok.onclick = async () => {
         ok.disabled = true; onKey = null;
         cells.forEach(c => c.disabled = true);
-        let hit = 0;
+        let hit = 0, miss = 0, bad = 0;
         cells.forEach((c, k) => {
           c.classList.remove('lit');
           if (target.has(k) && chosen.has(k)) { c.classList.add('right'); hit++; }
-          else if (target.has(k)) c.classList.add('right');
-          else if (chosen.has(k)) c.classList.add('wrong');
+          else if (target.has(k)) { c.classList.add('miss'); miss++; }
+          else if (chosen.has(k)) { c.classList.add('wrong'); bad++; }
         });
+        msg.textContent = '';
+        const legend = [`<span><i class="lg-right">✓</i>點對了 ${hit} 格</span>`];
+        if (bad) legend.push(`<span><i class="lg-wrong">✗</i>點錯了 ${bad} 格</span>`);
+        if (miss) legend.push(`<span><i class="lg-miss">漏</i>漏掉的燈 ${miss} 格</span>`);
+        grid.after(h(`<p class="spot-legend">${legend.join('')}</p>`));
         if (hit === count) { score++; sfx.good(); ui.feedback(pick(encouragements), 'good'); }
-        else { sfx.bad(); ui.feedback(`對了 ${hit} 格，綠色是正確位置`, 'bad'); }
+        else { sfx.bad(); ui.feedback(`${count} 盞燈中，記對了 ${hit} 盞`, 'bad'); }
         ok.parentElement.remove();
         i++; await askNext(el, i >= total); round();
       };
