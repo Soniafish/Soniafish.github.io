@@ -117,6 +117,24 @@
   /* 顏色 */
   .stroop-word { font-size: 4.5rem; font-weight: 900; text-align: center; margin: 8px 0 16px; }
 
+  /* 大腦風暴的箭頭題 */
+  .arrow-rule { display: flex; justify-content: center; gap: 10px 26px; flex-wrap: wrap; font-size: 1.15rem; font-weight: 700; margin: 0 0 6px; }
+  .arrow-rule span { display: inline-flex; align-items: center; gap: 6px; }
+  .arrow-rule svg { width: 38px; height: 38px; }
+  .arrow-show { display: grid; place-items: center; height: clamp(100px, 18vh, 180px); margin: 2px 0 10px; }
+  .arrow-show svg { width: clamp(100px, 18vh, 180px); height: clamp(100px, 18vh, 180px); }
+  .arrow-show .gone { font-size: 1.3rem; color: var(--muted); }
+  .arrow-pad { display: grid; gap: 10px; max-width: 520px; margin: 0 auto; }
+  .arrow-pad.two { grid-template-columns: repeat(2, 1fr); }
+  /* 四顆一樣大：以半格為單位，左右落在上、下兩顆的正中間 */
+  .arrow-pad.four { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, clamp(28px, 4.25vh, 38px)); grid-template-areas: ". up ." "left up right" "left down right" ". down ."; max-width: 480px; }
+  .arrow-pad.four button { min-height: 0; height: 100%; }
+  .arrow-pad.four .d-up { grid-area: up; } .arrow-pad.four .d-down { grid-area: down; }
+  .arrow-pad.four .d-left { grid-area: left; } .arrow-pad.four .d-right { grid-area: right; }
+  .arrow-pad button { font-size: 1.7rem; font-weight: 800; min-height: clamp(56px, 8.5vh, 76px); }
+  .arrow-pad button.right { background: var(--good); color: #fff; border-color: var(--good); }
+  .arrow-pad button.wrong { background: var(--bad); color: #fff; border-color: var(--bad); }
+
   /* 數字記憶 */
   .seq-show { font-size: 4rem; font-weight: 800; text-align: center; min-height: 1.4em; letter-spacing: .2em; }
   .digits-play { display: flex; gap: 20px; justify-content: center; align-items: flex-start; flex-wrap: wrap; }
@@ -333,12 +351,18 @@
   const MAX_LEVEL = 8;
   function getLevel(id) { return Math.min(me().level[id] || 1, MAX_LEVEL); }
   function setLevel(id, lv) { me().level[id] = Math.max(1, Math.min(MAX_LEVEL, lv)); saveStore(store); }
+  // 有些遊戲依日子換題型（大腦風暴），級數、最佳分數和名稱要跟著當天的題型走
+  const lvKey = g => g.levelKey ? g.levelKey() : g.id;
+  const gTitle = (g, key = lvKey(g)) => g.titleFor ? g.titleFor(key) : g.title;
+  // 大腦風暴：週二、四、六看箭頭，週一、三、五、日看顏色
+  const brainKind = () => [2, 4, 6].includes(new Date().getDay()) ? 'arrow' : 'color';
 
   // ---------- 遊戲定義 ----------
   const GAMES = [
     { id: 'match', icon: '🃏', title: '翻牌配對', desc: '記住圖案位置，找出相同的兩張牌。訓練短期記憶。', run: gameMatch },
     { id: 'math', icon: '🧮', title: '算數', desc: '加減乘除的算式，穿插買菜的小故事題。訓練計算力。', run: gameMath },
-    { id: 'color', icon: '🎨', title: '看顏色說顏色', desc: '不看字的意思，只選字的「顏色」。訓練專注力。', run: gameColor },
+    { id: 'color', icon: '🌀', title: '大腦風暴', desc: '週一、三、五、日看顏色，週二、四、六看箭頭。訓練專注力與切換。', run: gameBrain,
+      levelKey: brainKind, titleFor: k => k === 'arrow' ? '大腦風暴・看箭頭' : '大腦風暴・看顏色' },
     { id: 'digits', icon: '🔢', title: '數字記一記', desc: '看一串數字，記住後照順序輸入。訓練工作記憶。', run: gameDigits },
     { id: 'spots', icon: '💡', title: '亮燈在哪裡', desc: '記住哪幾格亮過燈，再把它們點出來。訓練空間記憶。', run: gameSpots },
   ];
@@ -360,12 +384,13 @@
     </div>`);
     const grid = el.querySelector('.grid-menu');
     GAMES.forEach(g => {
-      const best = me().best[g.id];
+      const key = lvKey(g), best = me().best[key];
+      const today = g.titleFor ? `今天${key === 'arrow' ? '看箭頭' : '看顏色'}・` : '';
       const b = h(`<button class="game-card">
         <span class="icon">${g.icon}</span>
         <span class="title">${g.title}</span>
         <span class="desc">${g.desc}</span>
-        <span class="best">第 ${getLevel(g.id)} 級${best != null ? ` ・最佳 ${best} 分` : ''}</span>
+        <span class="best">${today}第 ${getLevel(key)} 級${best != null ? ` ・最佳 ${best} 分` : ''}</span>
       </button>`);
       b.onclick = () => startGame(g);
       grid.appendChild(b);
@@ -382,7 +407,7 @@
     const el = h(`<div class="panel game">
       <div class="topbar">
         <button class="back">← 回首頁</button>
-        <div class="stat">${g.icon} ${g.title}・第 ${getLevel(g.id)} 級</div>
+        <div class="stat">${g.icon} ${gTitle(g)}・第 ${getLevel(lvKey(g))} 級</div>
         <div class="stat score">${extra}</div>
       </div>
       <div class="feedback" aria-live="polite"></div>
@@ -413,19 +438,19 @@
     });
   }
 
-  function finish(g, score, total, levelUp) {
-    const lv = getLevel(g.id);
+  function finish(g, score, total, levelUp, key = lvKey(g)) {
+    const lv = getLevel(key), title = gTitle(g, key);
     const ratio = total ? score / total : 0;
     let msg;
     if (levelUp === undefined) levelUp = ratio >= 0.8 ? 1 : ratio < 0.4 ? -1 : 0;
     if (levelUp > 0 && lv < MAX_LEVEL) msg = '表現很好，下次升到第 ' + (lv + 1) + ' 級！';
     else if (levelUp < 0 && lv > 1) msg = '下次換輕鬆一點的第 ' + (lv - 1) + ' 級，慢慢來。';
     else msg = '保持這個節奏就很棒。';
-    setLevel(g.id, lv + levelUp);
+    setLevel(key, lv + levelUp);
     const pts = Math.round(ratio * 100);
     const p = me();
-    if (p.best[g.id] == null || pts > p.best[g.id]) p.best[g.id] = pts;
-    p.history.unshift({ date: new Date().toLocaleDateString('zh-TW'), time: new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }), game: g.title, score: pts, level: lv });
+    if (p.best[key] == null || pts > p.best[key]) p.best[key] = pts;
+    p.history.unshift({ date: new Date().toLocaleDateString('zh-TW'), time: new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }), game: title, score: pts, level: lv });
     p.history = p.history.slice(0, 1000);
     saveStore(store);
     onKey = null;
@@ -434,7 +459,7 @@
     const el = h(`<div class="panel center">
       <h2>🎉 完成了！</h2>
       <div class="result-big">${pts} 分</div>
-      <p>${g.title}・答對 ${score} / ${total}</p>
+      <p>${title}・答對 ${score} / ${total}</p>
       <p class="muted">${msg}</p>
       <div class="actions">
         <button class="primary again">再玩一次</button>
@@ -829,53 +854,110 @@
     next();
   }
 
-  // ---------- 3. 看顏色說顏色 ----------
-  function gameColor(g, sid) {
-    const lv = getLevel(g.id);
-    const total = 10;
-    const all = [
-      { name: '紅', v: 'var(--c-red)' }, { name: '藍', v: 'var(--c-blue)' },
-      { name: '綠', v: 'var(--c-green)' }, { name: '黃', v: 'var(--c-yellow)' },
-      { name: '紫', v: 'var(--c-purple)' }, { name: '橘', v: 'var(--c-orange)' },
-    ];
-    // 第 6 級加入紫色，第 7 級起再加橘色
-    const colors = all.slice(0, lv >= 7 ? 6 : lv >= 6 ? 5 : 4);
+  // ---------- 3. 大腦風暴：依星期輪流出看顏色或看箭頭 ----------
+  // 沿用原本「看顏色說顏色」的代號 color，所以大家原本的級數和紀錄都接得上。
+  // 看顏色用 level.color，看箭頭用 level.arrow，各自升降級、各自記最佳分數。
+  function arrowSvg(deg, hollow) {
+    const pts = '8,36 56,36 56,14 94,50 56,86 56,64 8,64';
+    const fill = hollow ? 'var(--card)' : 'var(--accent)';
+    return `<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(${deg} 50 50)"><polygon points="${pts}" fill="${fill}" stroke="var(--accent)" stroke-width="7" stroke-linejoin="round"/></g></svg>`;
+  }
+  const COLOR_ALL = [
+    { name: '紅', v: 'var(--c-red)' }, { name: '藍', v: 'var(--c-blue)' },
+    { name: '綠', v: 'var(--c-green)' }, { name: '黃', v: 'var(--c-yellow)' },
+    { name: '紫', v: 'var(--c-purple)' }, { name: '橘', v: 'var(--c-orange)' },
+  ];
+  // 顏色題：只選字的顏色。第 6 級加紫色，第 7 級起再加橘色
+  function colorQuestion(lv, ui, done) {
+    const colors = COLOR_ALL.slice(0, lv >= 7 ? 6 : lv >= 6 ? 5 : 4);
     const conflictRate = [0.3, 0.5, 0.6, 0.75, 0.9, 0.9, 0.95, 1][lv - 1];
+    const ink = pick(colors);
+    const word = Math.random() < conflictRate ? pick(colors.filter(c => c !== ink)) : ink;
+    const el = h(`<div>
+      <p class="center muted">這個字是用什麼<b>顏色</b>寫的？</p>
+      <div class="stroop-word" style="color:${ink.v}">${word.name}色</div>
+      <div class="choices"></div></div>`);
+    const ch = el.querySelector('.choices');
+    if (colors.length > 4) { ch.style.gridTemplateColumns = 'repeat(3, 1fr)'; ch.style.maxWidth = '640px'; }
+    let answered = false;
+    colors.forEach(c => {
+      // 白底顏色外框，按下去才填滿該顏色；黃色底配深色字才看得清楚
+      const b = h(`<button class="swatch${c.name === '黃' ? ' light' : ''}" style="--sw:${c.v}">${c.name}色</button>`);
+      b.onclick = () => {
+        if (answered) return; answered = true;
+        b.classList.add('picked');
+        if (c === ink) { b.classList.add('right'); sfx.good(); ui.feedback(pick(encouragements), 'good'); }
+        else {
+          b.classList.add('wrong'); sfx.bad(); ui.feedback(`字的顏色是「${ink.name}色」喔`, 'bad');
+          ch.children[colors.indexOf(ink)].classList.add('right');
+        }
+        done(el, c === ink);
+      };
+      ch.appendChild(b);
+    });
+    onKey = choiceKeys(ch);
+    ui.body.replaceChildren(el);
+  }
+  // 箭頭題：實心選一樣的方向，空心選相反的方向。
+  // 第 1～3 級只有左右，第 4 級起加上下；第 7、8 級箭頭只出現一下就消失
+  const ARROW_DIRS = { right: { deg: 0, name: '右', key: 'ArrowRight' }, down: { deg: 90, name: '下', key: 'ArrowDown' },
+                       left: { deg: 180, name: '左', key: 'ArrowLeft' }, up: { deg: 270, name: '上', key: 'ArrowUp' } };
+  const ARROW_OPP = { right: 'left', left: 'right', up: 'down', down: 'up' };
+  function arrowQuestion(lv, ui, done, isAlive) {
+    const dirs = lv <= 3 ? ['left', 'right'] : ['up', 'left', 'right', 'down'];
+    const hollowRate = [0.25, 0.4, 0.5, 0.3, 0.45, 0.5, 0.5, 0.5][lv - 1];
+    const showMs = lv === 7 ? 1500 : lv === 8 ? 1000 : 0;
+    const dir = pick(dirs), hollow = Math.random() < hollowRate;
+    const ans = hollow ? ARROW_OPP[dir] : dir;
+    const el = h(`<div>
+      <div class="arrow-rule"><span>${arrowSvg(0, false)}實心：選一樣的方向</span><span>${arrowSvg(0, true)}空心：選相反的方向</span></div>
+      <div class="arrow-show">${arrowSvg(ARROW_DIRS[dir].deg, hollow)}</div>
+      <div class="arrow-pad ${dirs.length === 2 ? 'two' : 'four'}"></div></div>`);
+    const pad = el.querySelector('.arrow-pad'), show = el.querySelector('.arrow-show');
+    const btns = {};
+    let answered = false;
+    (dirs.length === 2 ? ['left', 'right'] : ['left', 'up', 'down', 'right']).forEach(d => {
+      const b = h(`<button class="d-${d}">${ARROW_DIRS[d].name}</button>`);
+      btns[d] = b;
+      b.onclick = () => {
+        if (answered) return; answered = true; onKey = null;
+        show.innerHTML = arrowSvg(ARROW_DIRS[dir].deg, hollow);
+        if (d === ans) { b.classList.add('right'); sfx.good(); ui.feedback(pick(encouragements), 'good'); }
+        else {
+          b.classList.add('wrong'); btns[ans].classList.add('right'); sfx.bad();
+          ui.feedback(hollow ? `這是空心箭頭，要選相反方向「${ARROW_DIRS[ans].name}」` : `這是實心箭頭，要選一樣方向「${ARROW_DIRS[ans].name}」`, 'bad');
+        }
+        done(el, d === ans, true);
+      };
+      pad.appendChild(b);
+    });
+    onKey = key => { const d = dirs.find(x => ARROW_DIRS[x].key === key); if (d) { btns[d].click(); return true; } return false; };
+    ui.body.replaceChildren(el);
+    if (showMs) setTimeout(() => { if (isAlive() && !answered) show.innerHTML = '<span class="gone">箭頭往哪裡？</span>'; }, showMs);
+  }
+  function gameBrain(g, sid) {
+    // 開始時就決定今天的題型，玩到半夜跨日也不會換
+    const kind = brainKind(), lv = getLevel(kind);
+    const total = 10;
     let i = 0, score = 0;
     const ui = shell(g);
-    say('請選字的顏色，不要看字寫什麼');
+    say(kind === 'arrow' ? '實心箭頭選一樣的方向，空心箭頭選相反的方向' : '請選字的顏色，不要看字寫什麼');
     function next() {
       if (sid !== session) return;
-      if (i >= total) return finish(g, score, total);
-      const ink = pick(colors);
-      const word = Math.random() < conflictRate ? pick(colors.filter(c => c !== ink)) : ink;
+      if (i >= total) return finish(g, score, total, undefined, kind);
       ui.setScore(`第 ${i + 1} / ${total} 題`);
       ui.feedback('');
-      const el = h(`<div>
-        <p class="center muted">這個字是用什麼<b>顏色</b>寫的？</p>
-        <div class="stroop-word" style="color:${ink.v}">${word.name}色</div>
-        <div class="choices"></div></div>`);
-      const ch = el.querySelector('.choices');
-      // 5～6 種顏色時排成三欄，畫面放得下
-      if (colors.length > 4) { ch.style.gridTemplateColumns = 'repeat(3, 1fr)'; ch.style.maxWidth = '640px'; }
-      let answered = false;
-      colors.forEach(c => {
-        // 白底顏色外框，按下去才填滿該顏色；黃色底配深色字才看得清楚
-        const b = h(`<button class="swatch${c.name === '黃' ? ' light' : ''}" style="--sw:${c.v}">${c.name}色</button>`);
-        b.onclick = async () => {
-          if (answered) return; answered = true;
-          b.classList.add('picked');
-          if (c === ink) { score++; b.classList.add('right'); sfx.good(); ui.feedback(pick(encouragements), 'good'); }
-          else {
-            b.classList.add('wrong'); sfx.bad(); ui.feedback(`字的顏色是「${ink.name}色」喔`, 'bad');
-            ch.children[colors.indexOf(ink)].classList.add('right');
-          }
-          i++; await askNext(el, i >= total); next();
-        };
-        ch.appendChild(b);
-      });
-      onKey = choiceKeys(ch);
-      ui.body.replaceChildren(el);
+      const done = async (el, ok, arrowKeys) => {
+        if (ok) score++;
+        i++;
+        const wait = askNext(el, i >= total), nextKey = onKey;
+        // 箭頭題用方向鍵作答，不拿方向鍵跳下一題，避免連按跳過題目
+        if (arrowKeys) onKey = key => key.startsWith('Arrow') ? true : nextKey(key);
+        await wait; next();
+      };
+      const here = i;
+      if (kind === 'color') colorQuestion(lv, ui, done);
+      else arrowQuestion(lv, ui, done, () => sid === session && i === here);
     }
     next();
   }
