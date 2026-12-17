@@ -113,6 +113,17 @@
   }
   .choices button.swatch.right::after { content: '✓'; color: var(--good); }
   .choices button.swatch.wrong::after { content: '✗'; color: var(--bad); }
+  /* 看圖想一想：答對答錯也用 ✓ ✗ 標示 */
+  .scene-opts button, .seq-card { position: relative; }
+  .scene-opts button.right::after, .scene-opts button.wrong::after, .seq-card.right::after, .seq-card.wrong::after {
+    position: absolute; top: 6px; right: 8px; font-size: 1.4rem; font-weight: 900; width: 1.6em; height: 1.6em; line-height: 1.6em;
+    border-radius: 50%; text-align: center;
+  }
+  .scene-opts button.right::after { content: '✓'; color: var(--good); background: #fff; }
+  .scene-opts button.wrong::after { content: '✗'; color: var(--bad); background: #fff; }
+  .seq-card.right::after, .seq-card.wrong::after { top: 42px; right: 6px; font-size: 1.2rem; box-shadow: 0 0 0 3px #fff; }
+  .seq-card.right::after { content: '✓'; color: #fff; background: var(--good); }
+  .seq-card.wrong::after { content: '✗'; color: #fff; background: var(--bad); }
 
   /* 顏色 */
   .stroop-word { font-size: 4.5rem; font-weight: 900; text-align: center; margin: 8px 0 16px; }
@@ -134,6 +145,26 @@
   .arrow-pad button { font-size: 1.7rem; font-weight: 800; min-height: clamp(56px, 8.5vh, 76px); }
   .arrow-pad button.right { background: var(--good); color: #fff; border-color: var(--good); }
   .arrow-pad button.wrong { background: var(--bad); color: #fff; border-color: var(--bad); }
+
+  /* 看圖想一想 */
+  .scene-pic { text-align: center; margin: 4px 0 14px; }
+  .scene-pic img { width: clamp(150px, 30vh, 240px); aspect-ratio: 1; background: #fff; border: 3px solid var(--line); border-radius: 20px; padding: 8px; box-sizing: border-box; }
+  .credit { text-align: center; font-size: .8rem; color: var(--muted); margin: 14px 0 0; }
+  .scene-opts { grid-template-columns: 1fr 1fr; max-width: 640px; }
+  .scene-opts button { font-size: 1.45rem; min-height: 72px; line-height: 1.3; }
+  .seq-cards { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 10px; max-width: calc(var(--n) * 170px); margin: 8px auto 4px; }
+  .seq-card { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; padding: 44px 6px 12px; min-height: 0; }
+  .seq-card:disabled { opacity: 1; cursor: default; }
+  .seq-icon { width: 100%; max-width: clamp(84px, 17vh, 140px); aspect-ratio: 1; background: #fff; border-radius: 10px; }
+  .seq-text { font-size: 1.2rem; font-weight: 700; line-height: 1.3; }
+  .seq-no { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); min-width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 1.3rem; font-weight: 900; color: #fff; background: transparent; border: 3px dashed var(--line); }
+  .seq-card.on { border-color: var(--accent); }
+  .seq-card.on .seq-no, .seq-card.right .seq-no, .seq-card.wrong .seq-no { background: var(--accent); border: 0; }
+  .seq-card.right { border-color: var(--good); } .seq-card.right .seq-no { background: var(--good); }
+  .seq-card.wrong { border-color: var(--bad); } .seq-card.wrong .seq-no { background: var(--bad); }
+  .seq-swap { color: var(--muted); font-weight: 600; }
+  .seq-answer { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; font-size: 1.15rem; font-weight: 700; margin: 10px 0 0; }
+  @media (max-width: 640px) { .seq-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .seq-text { font-size: 1.05rem; } .scene-opts { grid-template-columns: 1fr; } }
 
   /* 數字記憶 */
   .seq-show { font-size: 4rem; font-weight: 800; text-align: center; min-height: 1.4em; letter-spacing: .2em; }
@@ -365,6 +396,7 @@
       levelKey: brainKind, titleFor: k => k === 'arrow' ? '大腦風暴・看箭頭' : '大腦風暴・看顏色' },
     { id: 'digits', icon: '🔢', title: '數字記一記', desc: '看一串數字，記住後照順序輸入。訓練工作記憶。', run: gameDigits },
     { id: 'spots', icon: '💡', title: '亮燈在哪裡', desc: '記住哪幾格亮過燈，再把它們點出來。訓練空間記憶。', run: gameSpots },
+    { id: 'scene', icon: '🖼️', title: '看圖想一想', desc: '看圖選出符合的句子，或把生活圖卡排出先後順序。訓練理解與判斷。', run: gameScene },
   ];
 
   // ---------- 首頁 ----------
@@ -1102,6 +1134,192 @@
       };
     }
     round();
+  }
+
+  // ---------- 6. 看圖想一想：看圖選描述＋圖卡排順序 ----------
+  // 圖片來自 ARASAAC 圖卡庫（作者 Sergio Palao，CC BY-NC-SA 4.0），存在 img/arasaac/
+  // 數字是圖卡編號（.png）；有外文的圖改成中文，存成 -zh.svg
+  const picSrc = x => `img/arasaac/${typeof x === 'number' ? x + '.png' : x}`;
+  const ARASAAC_CREDIT = '<p class="credit">圖片：Sergio Palao／ARASAAC（arasaac.org），CC BY-NC-SA 4.0；部分圖片的文字改成中文</p>';
+  // 看圖選描述：[圖, 正確描述, 相近但不對的描述…]。高級數時會把「相近」的說法放進選項
+  const SCENE_PICS = [
+    [2658, '在掃地', '在拖地', '在擦窗戶'],
+    [3323, '在拖地', '在掃地', '在洗衣服'],
+    [9016, '在遛狗', '在幫狗洗澡', '在餵狗吃飯'],
+    [28643, '在看書', '在寫字', '在看照片'],
+    [2369, '在睡覺', '準備上床睡覺', '剛睡醒伸懶腰', '在鋪床'],
+    [2349, '在吃飯', '在刷牙', '在喝水', '在吃早餐'],
+    [2276, '在喝水', '在吃飯', '在漱口'],
+    [2371, '在洗澡', '在洗頭髮', '在洗臉'],
+    [35037, '在洗頭髮', '在梳頭髮', '在洗澡'],
+    [2512, '在梳頭髮', '在洗頭髮', '在剪頭髮'],
+    [28665, '在超市買東西', '在市場賣菜', '在推輪椅'],
+    [31880, '在刷牙', '在漱口', '在吃飯'],
+    [30032, '在漱口', '在刷牙', '在洗臉', '在喝水'],
+    [5952, '在挖土', '在掃地', '在澆花'],
+    [2816, '在澆花', '在挖土', '在倒茶'],
+    [2342, '在煮湯', '在洗碗', '在泡茶'],
+    [30967, '在洗碗', '在洗手', '在煮湯'],
+    [27052, '在穿外套', '在脫外套', '在燙衣服'],
+    [14534, '在穿鞋子', '在穿襪子', '在擦鞋子'],
+    [8988, '剛睡醒伸懶腰', '在睡覺', '準備上床睡覺'],
+    [2830, '在燙衣服', '在摺衣服', '在洗衣服'],
+    [16861, '在摺衣服', '在燙衣服', '在洗衣服'],
+    [9008, '在擦窗戶', '在拖地', '在開窗戶'],
+    [32131, '在聽音樂', '在唱歌', '在講電話'],
+    [28657, '在唱歌', '在聽音樂', '在吃東西'],
+    [5517, '在騎腳踏車', '在騎機車', '在走路'],
+    [7108, '在拍照', '在看照片', '在照鏡子'],
+    [2652, '在跳舞', '在唱歌', '在散步'],
+    [4553, '準備上床睡覺', '在睡覺', '剛睡醒伸懶腰', '在鋪床'],
+    [5481, '在鋪床', '在睡覺', '準備上床睡覺', '在燙衣服'],
+    [39631, '在剝香蕉', '在吃蘋果', '在買香蕉'],
+    [38983, '在削馬鈴薯皮', '在切菜', '在洗菜'],
+    ['2380-zh.svg', '在寫字', '在看書', '在畫畫'],
+    [32945, '推著助行器走路', '坐輪椅', '在推購物車'],
+    [4625, '在吃早餐', '在煮早餐', '在吃飯', '在洗碗'],
+  ];
+  // 圖卡排順序：每張卡是 [圖, 說明]，照事情發生的先後排好
+  // 步驟第三欄寫「可對調」：這一步和前一步先後都算對
+  const SCENE_SEQS = [
+    ['刷牙', [[30087, '擠牙膏'], [31880, '刷牙'], [30032, '漱口'], [29052, '拿毛巾擦嘴']]],
+    ['洗手', [[8975, '把手沖濕'], [2443, '抹上肥皂'], [36910, '兩手搓一搓'], [37022, '關上水龍頭'], [29052, '用毛巾擦乾']]],
+    ['早上起床', [[8988, '睡醒了'], [30087, '擠牙膏'], [31880, '刷牙'], [4625, '吃早餐']]],
+    ['晚上洗澡睡覺', [[11232, '脫衣服'], [2371, '洗澡'], [22104, '擦乾身體'], [2522, '換上睡衣'], [4553, '上床睡覺']]],
+    ['出門搭公車', [[14534, '穿鞋子'], [28689, '開門出去'], [37200, '把門鎖好'], [2499, '在公車站等車'], [36843, '下公車']]],
+    ['種花', [[5952, '挖土'], [7245, '放進種子'], [2816, '澆水'], [3143, '長出小苗'], [23991, '開出花朵']]],
+    ['買菜', [['7144-zh.svg', '寫購物清單'], [28665, '推車挑東西'], ['29070-zh.svg', '付錢'], [2342, '回家煮菜']]],
+    ['吃飯', [[2342, '煮飯菜'], [5549, '擺好碗盤'], [36965, '把飯菜盛到碗裡', '可對調'], [2349, '吃飯'], [5558, '收拾桌子'], [30967, '洗碗']]],
+    ['洗衣服', [[5496, '把衣服放進洗衣機'], [4741, '把衣服晾乾'], [2830, '燙平'], [16861, '摺好'], [37938, '收進衣櫃']]],
+    ['泡茶', [[39004, '燒開水'], [29802, '放茶包泡茶'], [2276, '喝茶']]],
+    ['雨過天晴', [[34383, '烏雲密布'], [7148, '下雨了'], [34896, '雨停出太陽'], [2986, '出現彩虹']]],
+  ];
+  // 從題庫挑一題，避開最近出過的（每位玩家各自記）
+  function pickFresh(list, recentKey, keep) {
+    const p = me(), recent = p[recentKey] || [];
+    let idx = shuffle([...list.keys()]).find(k => !recent.includes(k));
+    if (idx === undefined) idx = rand(0, list.length - 1);
+    p[recentKey] = [...recent, idx].slice(-keep);
+    return idx;
+  }
+  function picQuestion(lv, ui, done) {
+    // 第 1～2 級 3 個選項，第 3 級起 4 個；第 5 級起放入相近的說法，第 7 級起放兩個
+    const nOpt = lv <= 2 ? 3 : 4, nNear = lv >= 7 ? 2 : lv >= 5 ? 1 : 0;
+    const [pic, ans, ...near] = SCENE_PICS[pickFresh(SCENE_PICS, 'recentPic', 18)];
+    const others = shuffle(SCENE_PICS.map(x => x[1]).filter(t => t !== ans && !near.includes(t)));
+    const opts = shuffle([ans, ...shuffle(near).slice(0, nNear), ...others].slice(0, nOpt));
+    const el = h(`<div>
+      <p class="center muted">哪一句話最符合這張圖？</p>
+      <div class="scene-pic"><img src="${picSrc(pic)}" alt="情境圖"></div>
+      <div class="choices scene-opts"></div>${ARASAAC_CREDIT}</div>`);
+    const ch = el.querySelector('.choices');
+    let answered = false;
+    opts.forEach(t => {
+      const b = h(`<button>${t}</button>`);
+      b.onclick = () => {
+        if (answered) return; answered = true;
+        if (t === ans) { b.classList.add('right'); sfx.good(); ui.feedback(pick(encouragements), 'good'); }
+        else {
+          b.classList.add('wrong'); sfx.bad(); ui.feedback(`這張圖是「${ans}」`, 'bad');
+          ch.children[opts.indexOf(ans)].classList.add('right');
+        }
+        done(el, t === ans);
+      };
+      ch.appendChild(b);
+    });
+    onKey = choiceKeys(ch);
+    ui.body.replaceChildren(el);
+  }
+  function seqQuestion(lv, ui, done) {
+    // 第 1～2 級 3 張，第 3～5 級 4 張，第 6 級起 5 張
+    const n = lv <= 2 ? 3 : lv <= 5 ? 4 : 5;
+    const pool = SCENE_SEQS.map((s, k) => s[1].length >= n ? k : -1).filter(k => k >= 0);
+    const [name, steps] = SCENE_SEQS[pool[pickFresh(pool, 'recentSeq', Math.min(6, pool.length - 2))]];
+    // 步驟比張數多時，取連續的幾步，避免中間跳太多
+    const start = rand(0, steps.length - n);
+    const cards = steps.slice(start, start + n);
+    // 同一組的步驟可以互換順序
+    const grp = []; cards.forEach((c, k) => grp.push(k && c[2] === '可對調' ? grp[k - 1] : k));
+    let order;
+    do { order = shuffle([...cards.keys()]); } while (order.every((v, k) => grp[v] === grp[k]));
+    const el = h(`<div>
+      <p class="center muted">「${name}」：請照<b>先後順序</b>，從第一步開始點圖卡</p>
+      <div class="seq-cards" style="--n:${n}"></div>
+      <div class="actions seq-actions"><button class="redo">重來</button><button class="primary ok" disabled>確定</button></div>${ARASAAC_CREDIT}</div>`);
+    const box = el.querySelector('.seq-cards'), ok = el.querySelector('.ok'), redo = el.querySelector('.redo');
+    const picked = [];
+    const btns = order.map(ci => {
+      const [icon, text] = cards[ci];
+      const b = h(`<button class="seq-card"><span class="seq-no"></span><img class="seq-icon" src="${picSrc(icon)}" alt=""><span class="seq-text">${text}</span></button>`);
+      b.onclick = () => {
+        const at = picked.indexOf(ci);
+        if (at >= 0) picked.splice(at); else picked.push(ci); // 點已編號的卡，從那張之後重新排
+        sfx.flip(); paint();
+      };
+      box.appendChild(b);
+      return b;
+    });
+    function paint() {
+      btns.forEach((b, k) => { const at = picked.indexOf(order[k]); b.querySelector('.seq-no').textContent = at >= 0 ? at + 1 : ''; b.classList.toggle('on', at >= 0); });
+      ok.disabled = picked.length !== n;
+    }
+    redo.onclick = () => { picked.length = 0; paint(); };
+    onKey = key => {
+      if (/^[1-9]$/.test(key) && btns[+key - 1]) { btns[+key - 1].click(); return true; }
+      if (key === 'Enter' && !ok.disabled) { ok.click(); return true; }
+      if (key === 'Backspace' && picked.length) { picked.pop(); paint(); return true; }
+      return false;
+    };
+    ok.onclick = () => {
+      onKey = null;
+      const right = picked.every((ci, k) => grp[ci] === grp[k]);
+      btns.forEach((b, k) => {
+        b.disabled = true;
+        const ci = order[k], at = picked.indexOf(ci);
+        b.classList.add(grp[at] === grp[ci] ? 'right' : 'wrong');
+        b.querySelector('.seq-no').textContent = at + 1; // 保留長輩自己填的號碼
+      });
+      el.querySelector('.seq-actions').remove();
+      if (right) { sfx.good(); ui.feedback(pick(encouragements), 'good'); }
+      else {
+        sfx.bad(); ui.feedback('順序不太對，正確的順序寫在下面', 'bad');
+        const swaps = cards.map((c, k) => k && grp[k] === grp[k - 1] ? `<span class="seq-swap">（${k}、${k + 1} 先後都可以）</span>` : '').join('');
+        box.after(h(`<p class="seq-answer">正確順序：${cards.map((c, k) => `<span>${k + 1}. ${c[1]}</span>`).join('')}${swaps}</p>`));
+      }
+      // 先讓長輩看到 ✓ ✗，再把圖卡移到正確順序（號碼仍是長輩填的）
+      setTimeout(() => {
+        const before = btns.map(b => b.getBoundingClientRect());
+        const key = b => { const ci = order[btns.indexOf(b)]; return grp[ci] * 100 + picked.indexOf(ci); }; // 可對調的步驟照長輩排的先後
+        btns.slice().sort((a, b) => key(a) - key(b)).forEach(b => box.append(b));
+        btns.forEach((b, k) => {
+          const now = b.getBoundingClientRect();
+          const dx = before[k].left - now.left, dy = before[k].top - now.top;
+          if (!dx && !dy) return;
+          b.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 600, easing: 'ease-in-out' });
+        });
+      }, 700);
+      done(el, right);
+    };
+    ui.body.replaceChildren(el);
+  }
+  function gameScene(g, sid) {
+    const lv = getLevel(g.id);
+    const total = 10;
+    // 兩種題各 5 題，順序打亂，同一種最多連續 3 題
+    let kinds;
+    do { kinds = shuffle([...Array(5).fill('pic'), ...Array(5).fill('seq')]); } while (/(pic,){3}pic|(seq,){3}seq/.test(kinds.join()));
+    let i = 0, score = 0;
+    const ui = shell(g);
+    say('看圖想一想，有時選出符合的句子，有時把圖卡排出先後順序');
+    function next() {
+      if (sid !== session) return;
+      if (i >= total) return finish(g, score, total);
+      ui.setScore(`第 ${i + 1} / ${total} 題`);
+      ui.feedback('');
+      const done = async (el, ok) => { if (ok) score++; i++; await askNext(el, i >= total); next(); };
+      if (kinds[i] === 'pic') picQuestion(lv, ui, done); else seqQuestion(lv, ui, done);
+    }
+    next();
   }
 
   // 只有一位玩家就直接進首頁，多位玩家先選人
