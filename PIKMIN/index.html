@@ -147,7 +147,7 @@ function drawMap(r,fit){
   if(st.me&&st.sort==="d")pts=[st.me,...r.slice(0,5).map(p=>[p.lat,p.lng])];
   else if(st.me&&!pts.length)pts=[st.me];
   if(!st.area&&!st.me&&pts.some(x=>x[1]<125))pts=pts.filter(x=>x[1]<125);
-  if(pts.length)map.fitBounds(pts,{padding:[30,30],maxZoom:16});
+  if(pts.length)map.fitBounds(pts,{padding:[30,30],maxZoom:16,animate:false});
 }
 
 function filt(){
@@ -219,7 +219,7 @@ $("area").addEventListener("change",e=>{st.area=e.target.value;st.lim=40;render(
 $("pure").addEventListener("change",e=>{st.pure=e.target.checked;st.lim=40;render()});
 $("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;st.cat=st.cat===b.dataset.c?"":b.dataset.c;st.lim=40;render()});
 $("more").addEventListener("click",()=>{st.lim+=60;render(false)});
-$("list").addEventListener("click",e=>{const b=e.target.closest(".cp[data-i]");if(!b||!map)return;const m=mk[b.dataset.i];if(!m)return;map.setView(m.getLatLng(),17);m.openPopup();if(innerWidth<=860)$("map").scrollIntoView({behavior:"smooth",block:"center"})});
+$("list").addEventListener("click",e=>{const b=e.target.closest(".cp[data-i]");if(!b||!map)return;const m=mk[b.dataset.i];if(!m)return;map.setView(m.getLatLng(),17,{animate:false});m.openPopup();if(innerWidth<=860)$("map").scrollIntoView({behavior:"smooth",block:"center"})});
 render();hereText();
 }
 </script>
