@@ -9,59 +9,67 @@
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f4fbe9,#0f1d12);--card:light-dark(#fff,#18291b);--ink:light-dark(#173018,#e6f3dc);--mute:light-dark(#55705a,#9fb99f);--leaf:light-dark(#2f9b3c,#3e9f48);--deep:light-dark(#1f6b2a,#a6e6a0);--pink:#ff5d8f;--sun:#ffd23f;--line:light-dark(#d6e9c8,#2a4430)}
+:root{color-scheme:light dark;--bg:light-dark(#fffaf6,#1c1a22);--card:light-dark(#ffffff,#27242f);--ink:light-dark(#2d2533,#f3eef2);--mute:light-dark(#857884,#b3a8b4);--coral:light-dark(#f2575d,#ff7a7f);--coralD:light-dark(#d9434a,#ff9599);--sun:#ffc94a;--sky:#3a86ff;--line:light-dark(#f1e5dd,#3a3544);--soft:light-dark(#fff0ea,#33293a)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c","PingFang TC","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
-header{background:var(--leaf);color:#fff;padding:20px max(4vw,16px) 16px}
-header h1{margin:0;font-size:clamp(30px,5vw,44px);line-height:1.05;font-weight:800}
-header p{margin:6px 0 0;font-size:15px;opacity:.92}
-main{max-width:1320px;margin:0 auto;padding:18px max(3vw,16px) 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:22px;align-items:start}
+header{position:relative;overflow:hidden;background:#f2575d;color:#fff;padding:26px max(4vw,16px) 22px}
+header h1{position:relative;margin:0;font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800}
+header p{position:relative;margin:8px 0 0;font-size:16px;max-width:30em}
+header svg{position:absolute;right:max(2vw,8px);bottom:-14px;height:120%;width:auto;opacity:.95}
+@media(max-width:560px){header svg{opacity:.35;right:-30px}}
+main{max-width:1320px;margin:0 auto;padding:20px max(3vw,16px) 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:start}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}#side{order:-1}}
 input[type=search],input[type=text]{width:100%;font:inherit;font-size:17px;padding:10px 14px;min-height:46px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)}
-input:focus{outline:3px solid var(--sun);border-color:var(--leaf)}
+input::placeholder{color:var(--mute)}
+input:focus{outline:3px solid var(--sun);border-color:var(--coral)}
+input[type=checkbox]{accent-color:var(--coral)}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center}
-.chip{font:inherit;font-size:15px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 12px;min-height:40px;cursor:pointer}
-.chip b{font-weight:800;color:var(--mute);margin-left:4px;font-size:13px}
-.chip[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:var(--bg)}
-.chip[aria-pressed=true] b{color:inherit}
+.chip{font:inherit;font-size:15px;border:0;background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;min-height:40px;cursor:pointer;box-shadow:0 0 0 1.5px var(--line) inset}
+.chip:hover{background:var(--soft)}
+.chip b{font-weight:800;color:var(--mute);margin-left:5px;font-size:13px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);box-shadow:none}
+.chip[aria-pressed=true] b{color:var(--sun)}
 button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 label.sel{font-size:15px;color:var(--mute);display:flex;align-items:center;gap:8px}
 select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
-#loc{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 6px}
-#loc h2{margin:0 0 6px;font-size:16px}
-#loc input{background:var(--bg);flex:1 1 220px;width:auto}
-#here{color:var(--deep);font-size:14px;margin:2px 0 0}
-#here.err{color:var(--pink)}
-#count{font-weight:800;font-size:18px;margin:12px 0 8px}
-#count span{color:var(--pink)}
+#loc{background:var(--soft);border-radius:20px;padding:14px 16px;margin:0 0 8px}
+#loc h2{margin:0 0 6px;font-size:17px}
+#loc input{background:var(--card);flex:1 1 220px;width:auto}
+#here{color:var(--ink);font-size:14px;margin:2px 0 0}
+#here.err{color:var(--coralD);font-weight:800}
+#count{font-weight:800;font-size:18px;margin:14px 0 8px}
+#count span{color:var(--coral)}
 ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-li{background:var(--card);border-radius:16px;padding:12px 14px;border:2px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:start}
+li{background:var(--card);border-radius:18px;padding:13px 16px;box-shadow:0 1px 0 var(--line),0 0 0 1.5px var(--line) inset;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:start}
 li h3{margin:0;font-size:17px;line-height:1.35;white-space:pre-line;font-weight:800}
 li .sub{grid-column:1;color:var(--mute);font-size:14px}
-.tag{display:inline-block;background:var(--sun);color:#3b2a00;border-radius:8px;padding:0 8px;font-size:13px;margin-right:6px}
-.km{color:var(--pink);white-space:nowrap}
+.tag{display:inline-block;background:var(--sun);color:#3d2c00;border-radius:8px;padding:0 8px;font-size:13px;margin-right:6px}
+.km{color:var(--coral);white-space:nowrap}
 li .act{grid-column:2;grid-row:1/span 2;display:flex;flex-direction:column;gap:6px}
-.btn{font:inherit;font-size:14px;text-decoration:none;text-align:center;border-radius:12px;padding:8px 12px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;border:0;cursor:pointer;white-space:nowrap}
-.go{background:var(--pink);color:#fff;font-weight:800}
-.cp{background:transparent;color:var(--deep);border:2px solid var(--line)}
-.cp[aria-pressed=true]{background:var(--sun);color:#3b2a00;border-color:var(--sun)}
-#more{margin:14px auto 0;display:block;background:var(--deep);color:var(--bg);font-weight:800;padding:10px 22px}
+.btn{font:inherit;font-size:14px;text-decoration:none;text-align:center;border-radius:12px;padding:8px 14px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;border:0;cursor:pointer;white-space:nowrap}
+.go{background:var(--coral);color:#fff;font-weight:800}
+.go:hover{background:var(--coralD)}
+.cp{background:var(--card);color:var(--ink);box-shadow:0 0 0 1.5px var(--line) inset}
+.cp:hover{background:var(--soft)}
+.cp[aria-pressed=true]{background:var(--sun);color:#3d2c00;box-shadow:none}
+#more{margin:14px auto 0;display:block;background:var(--ink);color:var(--bg);font-weight:800;padding:10px 22px}
 #side{position:sticky;top:12px}
-#map{height:min(78vh,760px);border-radius:20px;border:2px solid var(--line);overflow:hidden;background:var(--line)}
+#map{height:min(78vh,760px);border-radius:22px;overflow:hidden;background:var(--line);box-shadow:0 0 0 1.5px var(--line)}
 @media(max-width:860px){#side{position:static}#map{height:46vh}}
-#side p{margin:6px 2px 0;color:var(--mute);font-size:13px}
-.leaflet-popup-content{font:14px/1.45 "M PLUS Rounded 1c","PingFang TC",sans-serif;color:#173018}
+#side p{margin:8px 2px 0;color:var(--mute);font-size:13px}
+.leaflet-popup-content{font:14px/1.45 "M PLUS Rounded 1c","PingFang TC",sans-serif;color:#2d2533}
 .leaflet-popup-content b{white-space:pre-line}
-.leaflet-popup-content a{color:#d23a6b;font-weight:800}
+.leaflet-popup-content a{color:#d9434a;font-weight:800}
 .empty{padding:30px;text-align:center;color:var(--mute)}
 footer{max-width:1320px;margin:0 auto;padding:0 max(3vw,16px) 32px;color:var(--mute);font-size:13px}
-footer a{color:var(--deep)}
+footer a{color:var(--coralD)}
 @media(max-width:480px){li{grid-template-columns:minmax(0,1fr)}li .act{grid-column:1;grid-row:auto;flex-direction:row;flex-wrap:wrap}}
 </style>
 </head>
 <body>
 <header>
+<svg viewBox="0 0 260 130" aria-hidden="true"><path d="M60 135 C62 100 70 80 88 62" stroke="#2f8f4e" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M88 62 C70 56 60 66 58 78 C72 80 84 74 88 62Z" fill="#43a85f"/><path d="M150 135 C150 110 156 90 170 76" stroke="#2f8f4e" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M160 104 C176 96 190 100 194 112 C178 116 166 112 160 104Z" fill="#43a85f"/><path d="M220 135 C220 118 214 104 206 96" stroke="#2f8f4e" stroke-width="4" fill="none" stroke-linecap="round"/><g transform="translate(88 52)"><ellipse cx="0" cy="-16" rx="9.92" ry="16" fill="#ffffff" transform="rotate(0)"/><ellipse cx="0" cy="-16" rx="9.92" ry="16" fill="#ffffff" transform="rotate(72)"/><ellipse cx="0" cy="-16" rx="9.92" ry="16" fill="#ffffff" transform="rotate(144)"/><ellipse cx="0" cy="-16" rx="9.92" ry="16" fill="#ffffff" transform="rotate(216)"/><ellipse cx="0" cy="-16" rx="9.92" ry="16" fill="#ffffff" transform="rotate(288)"/><circle r="8.8" fill="#ffc94a"/></g><g transform="translate(172 64)"><ellipse cx="0" cy="-20" rx="12.4" ry="20" fill="#ffc94a" transform="rotate(0)"/><ellipse cx="0" cy="-20" rx="12.4" ry="20" fill="#ffc94a" transform="rotate(72)"/><ellipse cx="0" cy="-20" rx="12.4" ry="20" fill="#ffc94a" transform="rotate(144)"/><ellipse cx="0" cy="-20" rx="12.4" ry="20" fill="#ffc94a" transform="rotate(216)"/><ellipse cx="0" cy="-20" rx="12.4" ry="20" fill="#ffc94a" transform="rotate(288)"/><circle r="11.0" fill="#fff4d6"/></g><g transform="translate(206 88)"><ellipse cx="0" cy="-12" rx="7.4399999999999995" ry="12" fill="#ffd3d6" transform="rotate(0)"/><ellipse cx="0" cy="-12" rx="7.4399999999999995" ry="12" fill="#ffd3d6" transform="rotate(72)"/><ellipse cx="0" cy="-12" rx="7.4399999999999995" ry="12" fill="#ffd3d6" transform="rotate(144)"/><ellipse cx="0" cy="-12" rx="7.4399999999999995" ry="12" fill="#ffd3d6" transform="rotate(216)"/><ellipse cx="0" cy="-12" rx="7.4399999999999995" ry="12" fill="#ffd3d6" transform="rotate(288)"/><circle r="6.6000000000000005" fill="#ffffff"/></g><g transform="translate(30 100)"><ellipse cx="0" cy="-10" rx="6.2" ry="10" fill="#ffffff" transform="rotate(0)"/><ellipse cx="0" cy="-10" rx="6.2" ry="10" fill="#ffffff" transform="rotate(72)"/><ellipse cx="0" cy="-10" rx="6.2" ry="10" fill="#ffffff" transform="rotate(144)"/><ellipse cx="0" cy="-10" rx="6.2" ry="10" fill="#ffffff" transform="rotate(216)"/><ellipse cx="0" cy="-10" rx="6.2" ry="10" fill="#ffffff" transform="rotate(288)"/><circle r="5.5" fill="#ffc94a"/></g><g transform="translate(120 20)"><ellipse cx="0" cy="-8" rx="4.96" ry="8" fill="#ffc94a" transform="rotate(0)"/><ellipse cx="0" cy="-8" rx="4.96" ry="8" fill="#ffc94a" transform="rotate(72)"/><ellipse cx="0" cy="-8" rx="4.96" ry="8" fill="#ffc94a" transform="rotate(144)"/><ellipse cx="0" cy="-8" rx="4.96" ry="8" fill="#ffc94a" transform="rotate(216)"/><ellipse cx="0" cy="-8" rx="4.96" ry="8" fill="#ffc94a" transform="rotate(288)"/><circle r="4.4" fill="#ffffff"/></g></svg>
 <h1>皮克敏純點查詢</h1>
 <p>依類型或關鍵字找純點，用 GPS 或地址找離你最近的點</p>
 </header>
@@ -93,7 +101,7 @@ footer a{color:var(--deep)}
 </section>
 <aside id="side">
 <div id="map" role="region" aria-label="純點地圖"></div>
-<p>粉紅點是符合條件的純點，藍點是你的位置。點粉紅點可看名稱和導航。</p>
+<p>紅點是符合條件的純點，藍點是你的位置。點紅點可看名稱和導航。</p>
 </aside>
 </main>
 <footer>資料來源：Google 地圖共用清單 <a href="https://www.google.com/maps/placelists/list/GW9xcdh8RAW-ySI3aQtk3w" target="_blank" rel="noopener">「皮克敏純點」</a>（2026/12/17 擷取），感謝原作者整理。地區依地址或座標推估；純點是否仍有效請以現場為準。地圖 © OpenStreetMap 貢獻者，地址查詢使用 Nominatim。</footer>
@@ -139,9 +147,9 @@ function pop(p){return `<b>${esc(p.n)}</b><br>${st.me?`<span class="km">${fmt(p.
 function drawMap(r,fit){
   if(!map)return;
   layer.clearLayers();
-  for(const p of r){const m=L.circleMarker([p.lat,p.lng],{radius:7,color:"#fff",weight:2,fillColor:"#ff5d8f",fillOpacity:.95});m.bindPopup(()=>pop(p));m.addTo(layer);mk[p.i]=m}
+  for(const p of r){const m=L.circleMarker([p.lat,p.lng],{radius:7,color:"#fff",weight:2,fillColor:"#f2575d",fillOpacity:.95});m.bindPopup(()=>pop(p));m.addTo(layer);mk[p.i]=m}
   if(meM){meM.remove();meM=null}
-  if(st.me){meM=L.circleMarker(st.me,{radius:9,color:"#fff",weight:3,fillColor:"#1e7bff",fillOpacity:1}).bindPopup(esc(st.meN||"我的位置")).addTo(map)}
+  if(st.me){meM=L.circleMarker(st.me,{radius:9,color:"#fff",weight:3,fillColor:"#3a86ff",fillOpacity:1}).bindPopup(esc(st.meN||"我的位置")).addTo(map)}
   if(!fit)return;
   let pts=r.map(p=>[p.lat,p.lng]);
   if(st.me&&st.sort==="d")pts=[st.me,...r.slice(0,5).map(p=>[p.lat,p.lng])];
