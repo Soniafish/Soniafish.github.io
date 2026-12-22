@@ -247,6 +247,17 @@
     .stroop-word { font-size: 3.4rem; }
     .mcard { font-size: 2rem; }
   }
+  /* === 方案 C：原色系純淨微調（排版與呼吸感） === */
+  button { border-width: 1.5px; border-radius: 12px; transition: border-color .15s ease, background-color .15s ease, transform .08s ease; }
+  button:active:not(:disabled) { transform: scale(0.985); }
+  .panel { border-width: 1.5px; border-radius: 16px; padding: 24px; }
+  .game-card { border-width: 1.5px; border-radius: 16px; padding: 22px; background: var(--card); }
+  .game-card:hover { border-color: var(--accent); background: var(--soft); }
+  .game-card .best { margin-top: auto; padding-top: 8px; }
+  .mcard { border-width: 1.5px; border-radius: 14px; }
+  .history th { color: var(--muted); font-weight: 600; border-bottom: 2px solid var(--line); }
+  /* 選中、翻開、答對答錯的提示框保留粗框，長輩比較看得清楚 */
+  .mcard.open, .mcard.done, .seq-card.on, .seq-card.right, .seq-card.wrong, .choices button.right, .choices button.wrong, #who { border-width: 3px; }
 </style>
 </head>
 <body>
