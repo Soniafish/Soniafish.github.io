@@ -68,6 +68,11 @@
   }
   .game-card:hover { border-color: var(--accent); }
   .game-card .icon { font-size: 2.4rem; line-height: 1; }
+  /* 首頁插圖：白底用 multiply 融進卡片底色，滑過變米色時也不會出現白框 */
+  .game-card .icon-img { width: 104px; height: 104px; margin: -6px 0 0 -8px; mix-blend-mode: multiply; }
+  /* 深色模式不能用 multiply（圖會變暗），改成圓形圖片 */
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .game-card .icon-img { mix-blend-mode: normal; border-radius: 50%; } }
+  :root[data-theme="dark"] .game-card .icon-img { mix-blend-mode: normal; border-radius: 50%; }
   .game-card .title { font-size: 1.25rem; font-weight: 700; }
   .game-card .desc { color: var(--muted); font-size: .9rem; }
   .game-card .best { font-size: .85rem; color: var(--accent); font-weight: 600; }
@@ -430,7 +435,7 @@
       const key = lvKey(g), best = me().best[key];
       const today = g.titleFor ? `今天${key === 'arrow' ? '看箭頭' : '看顏色'}・` : '';
       const b = h(`<button class="game-card">
-        <span class="icon">${g.icon}</span>
+        <img class="icon-img" src="img/icons/${g.id}.jpg" alt="">
         <span class="title">${g.title}</span>
         <span class="desc">${g.desc}</span>
         <span class="best">${today}第 ${getLevel(key)} 級${best != null ? ` ・最佳 ${best} 分` : ''}</span>
