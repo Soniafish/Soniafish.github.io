@@ -185,6 +185,12 @@
   .entry { font-size: 3.4rem; font-weight: 800; text-align: center; min-height: 1.4em; line-height: 1.4; letter-spacing: .15em; border-bottom: 3px solid var(--line); white-space: nowrap; }
   .entry.wrong { color: var(--bad); text-decoration: line-through; text-decoration-thickness: 3px; font-size: 2.6rem; }
   .answer-big { text-align: center; }
+  .answer-big .num.shown { color: var(--muted); }
+  /* 倒背題：標籤與開頭說明 */
+  .back-tag { display: table; margin: 0 auto 6px; padding: 4px 14px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: 1rem; letter-spacing: .1em; }
+  .back-intro { text-align: center; padding: 8px 0; }
+  .back-intro .big { font-size: 1.6rem; font-weight: 800; margin: 12px 0 8px; }
+  .back-intro .eg { font-size: 1.3rem; background: var(--soft); display: inline-block; padding: 8px 18px; border-radius: 12px; }
   .answer-big .label { font-size: 1rem; color: var(--muted); }
   .answer-big .num { font-size: 3.4rem; font-weight: 800; color: var(--good); letter-spacing: .15em; line-height: 1.3; }
   .digits-play .ok { font-size: 1.3rem; min-height: 72px; }
@@ -415,8 +421,11 @@
   const pick = a => a[rand(0, a.length - 1)];
 
   const MAX_LEVEL = 8;
-  function getLevel(id) { return Math.min(me().level[id] || 1, MAX_LEVEL); }
-  function setLevel(id, lv) { me().level[id] = Math.max(1, Math.min(MAX_LEVEL, lv)); saveStore(store); }
+  // 數字記一記有 10 級（正背、倒背題數、倒背長度分段增加），其他遊戲 8 級
+  const LEVEL_CAP = { digits: 10 };
+  const maxLevel = id => LEVEL_CAP[id] || MAX_LEVEL;
+  function getLevel(id) { return Math.min(me().level[id] || 1, maxLevel(id)); }
+  function setLevel(id, lv) { me().level[id] = Math.max(1, Math.min(maxLevel(id), lv)); saveStore(store); }
   // 有些遊戲依日子換題型（大腦風暴），級數、最佳分數和名稱要跟著當天的題型走
   const lvKey = g => g.levelKey ? g.levelKey() : g.id;
   const gTitle = (g, key = lvKey(g)) => g.titleFor ? g.titleFor(key) : g.title;
@@ -429,7 +438,7 @@
     { id: 'math', icon: '🧮', title: '算數', desc: '加減乘除的算式，穿插買菜的小故事題。訓練計算力。', run: gameMath },
     { id: 'color', icon: '🌀', title: '大腦風暴', desc: '週一、三、五、日看顏色，週二、四、六看箭頭。訓練專注力與切換。', run: gameBrain,
       levelKey: brainKind, titleFor: k => k === 'arrow' ? '大腦風暴・看箭頭' : '大腦風暴・看顏色' },
-    { id: 'digits', icon: '🔢', title: '數字記一記', desc: '看一串數字，記住後照順序輸入。訓練工作記憶。', run: gameDigits },
+    { id: 'digits', icon: '🔢', title: '數字記一記', desc: '看一串數字，記住後照順序輸入，進階還要倒著輸入。訓練工作記憶。', run: gameDigits },
     { id: 'spots', icon: '💡', title: '亮燈在哪裡', desc: '記住哪幾格亮過燈，再把它們點出來。訓練空間記憶。', run: gameSpots },
     { id: 'scene', icon: '🖼️', title: '看圖想一想', desc: '看圖選出符合的句子，或把生活圖卡排出先後順序。訓練理解與判斷。', run: gameScene },
   ];
@@ -510,7 +519,7 @@
     const ratio = total ? score / total : 0;
     let msg;
     if (levelUp === undefined) levelUp = ratio >= 0.8 ? 1 : ratio < 0.4 ? -1 : 0;
-    if (levelUp > 0 && lv < MAX_LEVEL) msg = '表現很好，下次升到第 ' + (lv + 1) + ' 級！';
+    if (levelUp > 0 && lv < maxLevel(key)) msg = '表現很好，下次升到第 ' + (lv + 1) + ' 級！';
     else if (levelUp < 0 && lv > 1) msg = '下次換輕鬆一點的第 ' + (lv - 1) + ' 級，慢慢來。';
     else msg = '保持這個節奏就很棒。';
     setLevel(key, lv + levelUp);
@@ -1100,18 +1109,45 @@
   // ---------- 4. 數字記一記 ----------
   function gameDigits(g, sid) {
     const lv = getLevel(g.id);
-    let len = [3, 4, 5, 6, 7, 8, 9, 10][lv - 1];
+    // 每級：[正背幾個數字, 倒背幾題, 倒背幾個數字]，每回合共 10 題，倒背題放在最後
+    // 第 1～5 級：正背從 3 個加到 7 個（第 4 級起最後 3 題倒背）
+    // 第 6～7 級：倒背題數加到 5 題（五五分）；第 8～10 級：倒背加長到 7 個
+    const DIGIT_LEVELS = [[3, 0, 0], [4, 0, 0], [5, 0, 0], [6, 3, 3], [7, 3, 4], [7, 4, 4], [7, 5, 4], [7, 5, 5], [7, 5, 6], [7, 5, 7]];
+    const [len, BACK_N, backLen] = DIGIT_LEVELS[lv - 1];
     const total = 10;
     let i = 0, score = 0;
     const ui = shell(g);
     async function round() {
       if (sid !== session) return;
       if (i >= total) return finish(g, score, total);
-      ui.setScore(`第 ${i + 1} / ${total} 題・${len} 個數字`);
+      // 倒背題：要從最後一個倒著輸入
+      const back = BACK_N > 0 && i >= total - BACK_N;
+      const n = back ? backLen : len;
       ui.feedback('');
-      const seq = Array.from({ length: len }, () => rand(0, 9));
       onKey = null;
-      const show = h(`<div><p class="center muted">請記住出現的數字，看完會出現按鍵讓您輸入…</p><div class="seq-show"></div></div>`);
+      // 第一題倒背前先說明，讓長輩看清楚再開始
+      if (back && i === total - BACK_N) {
+        const intro = h(`<div class="back-intro">
+          <div class="back-tag">倒背題</div>
+          <p class="big">接下來 ${BACK_N} 題要<b>倒著輸入</b></p>
+          <p>記住出現的數字後，從<b>最後一個</b>開始輸入。</p>
+          <p class="eg">例如看到 <b>1 2 3</b>，就輸入 <b>3 2 1</b></p>
+          <div class="actions"><button class="primary go">我知道了，開始</button></div></div>`);
+        ui.setScore(`第 ${i + 1} / ${total} 題`);
+        ui.body.replaceChildren(intro);
+        say(`接下來 ${BACK_N} 題要倒著輸入。例如看到 1、2、3，就輸入 3、2、1`);
+        await new Promise(res => {
+          const go = intro.querySelector('.go');
+          go.onclick = () => { onKey = null; res(); };
+          onKey = key => { if (key === 'Enter' || key === ' ') { go.click(); return true; } return false; };
+          go.focus({ preventScroll: true });
+        });
+        if (sid !== session) return;
+      }
+      ui.setScore(`第 ${i + 1} / ${total} 題・${back ? '倒背 ' : ''}${n} 個數字`);
+      const seq = Array.from({ length: n }, () => rand(0, 9));
+      const ans = back ? [...seq].reverse() : seq;
+      const show = h(`<div>${back ? '<div class="back-tag">倒背題</div>' : ''}<p class="center muted">${back ? '請記住出現的數字，等一下要<b>倒著</b>輸入…' : '請記住出現的數字，看完會出現按鍵讓您輸入…'}</p><div class="seq-show"></div></div>`);
       ui.body.replaceChildren(show);
       const s = show.querySelector('.seq-show');
       await wait(700);
@@ -1125,8 +1161,8 @@
       let entry = [];
       const el = h(`<div class="digits-play">
         <div class="side">
-          <p class="center muted" style="margin:0">請照順序輸入剛才的 ${len} 個數字</p>
-          <div class="entry" style="${len > 7 ? `font-size:${len > 9 ? 2.1 : 2.5}rem` : ''}">&nbsp;</div>
+          ${back ? `<div class="back-tag">倒背題</div><p class="center muted" style="margin:0">請從<b>最後一個</b>數字開始，倒著輸入剛才的 ${n} 個數字</p>` : `<p class="center muted" style="margin:0">請照順序輸入剛才的 ${n} 個數字</p>`}
+          <div class="entry" style="${n > 7 ? `font-size:${n > 9 ? 2.1 : 2.5}rem` : ''}">&nbsp;</div>
           <button class="primary ok">確定</button>
           <p class="keyhint" style="margin:0">也可以用鍵盤打數字，按 Enter 確定</p>
         </div>
@@ -1134,14 +1170,14 @@
       const ent = el.querySelector('.entry'), pad = el.querySelector('.keypad'), ok = el.querySelector('.ok');
       const render = () => {
         ent.textContent = entry.join('') || ' ';
-        ok.disabled = entry.length !== len;
-        ok.textContent = entry.length === len ? '確定' : `還差 ${len - entry.length} 個數字`;
+        ok.disabled = entry.length !== n;
+        ok.textContent = entry.length === n ? '確定' : `還差 ${n - entry.length} 個數字`;
       };
       const press = k => {
         if (ok.dataset.done) return;
         if (k === '⌫') entry.pop();
         else if (k === '清除') entry = [];
-        else if (entry.length < len) { entry.push(k); sfx.flip(); }
+        else if (entry.length < n) { entry.push(k); sfx.flip(); }
         render();
       };
       [1,2,3,4,5,6,7,8,9,'⌫',0,'清除'].forEach(k => {
@@ -1160,12 +1196,16 @@
       };
       ok.onclick = async () => {
         ok.disabled = true; ok.dataset.done = '1'; onKey = null;
-        const right = entry.join('') === seq.join('');
-        if (right) { score++; sfx.good(); ui.feedback(pick(encouragements), 'good'); ok.remove(); }
+        const right = entry.join('') === ans.join('');
+        // 有開語音提示時唸出答案；數字一個一個唸，才不會被唸成一個大數
+        const digitsSay = ans.join('、');
+        if (right) { score++; sfx.good(); const m = pick(encouragements); ui.feedback(m, 'good'); say(`${m}答案是 ${digitsSay}`); ok.remove(); }
         else {
-          sfx.bad(); ui.feedback(pick(comfort), 'bad');
+          const m = pick(comfort), sep = /[！？]$/.test(m) ? '' : '，';
+          sfx.bad(); ui.feedback(m, 'bad'); say(`${m}${sep}${back ? '倒過來的' : ''}正確答案是 ${digitsSay}`);
           ent.classList.add('wrong');
-          ok.replaceWith(h(`<div class="answer-big"><div class="label">正確答案</div><div class="num" style="${len > 7 ? `font-size:${len > 9 ? 2.1 : 2.5}rem` : ''}">${seq.join('')}</div></div>`));
+          const fs = n > 7 ? `font-size:${n > 9 ? 2.1 : 2.5}rem` : '';
+          ok.replaceWith(h(`<div class="answer-big">${back ? `<div class="label">出現的數字</div><div class="num shown" style="${fs}">${seq.join('')}</div><div class="label">倒過來的正確答案</div>` : '<div class="label">正確答案</div>'}<div class="num" style="${fs}">${ans.join('')}</div></div>`));
         }
         el.querySelector('.side .keyhint')?.remove();
         pad.querySelectorAll('button').forEach(b => b.disabled = true);
