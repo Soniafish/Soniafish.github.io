@@ -775,8 +775,11 @@
     // 各級可出現的題型：
     // 0 兩樣加總、1 付錢找零、2 買好幾個、3 買好幾個再找零、4 三樣加總再找零
     // 5 買一送一、6 大家分攤、7 打折、8 兩攤比價、9 湊零錢找整數
-    const typesByLevel = [[0, 1, 5], [0, 1, 2, 5, 6], [1, 2, 3, 5, 6, 7], [2, 3, 4, 6, 7, 8, 9], [3, 4, 7, 8, 9], [2, 3, 4, 6, 7, 8, 9], [3, 4, 6, 7, 8, 9], [3, 4, 7, 8, 9]];
+    // 10 還差多少、11 數數量（加起來／一盒幾個／平分，答案是個數不是錢）
+    const typesByLevel = [[0, 1, 5, 10, 11], [0, 1, 2, 5, 6, 10, 11], [1, 2, 3, 5, 6, 7, 10, 11], [2, 3, 4, 6, 7, 8, 9, 10, 11], [3, 4, 7, 8, 9, 10, 11], [2, 3, 4, 6, 7, 8, 9, 10], [3, 4, 6, 7, 8, 9, 10], [3, 4, 7, 8, 9, 10]];
     const round10 = p => Math.max(10, Math.round(p / 10) * 10);
+    // 口吻像家人聊天、逛市場：先講情境，再給數字，最後輕鬆問一句
+    const who = () => pick(['阿嬤', '阿公']);
     function makeQ(type) {
       const priceCap = [20, 40, 100, 300, 300, 300, 300, 300][lv - 1];
       const item = () => {
@@ -784,67 +787,120 @@
         return { ...it, price: rand(it.p[0], Math.min(it.p[1], priceCap)) };
       };
       const two = () => { const a = item(); let b; do { b = item(); } while (b.n === a.n); return [a, b]; };
-      let text, ans;
+      const w = who();
+      let text, ans, unit = ' 元', icon = '🛒';
       switch (type) {
         case 0: {
           const [a, b] = two();
-          text = `阿嬤買了一${a.u}${a.n} ${a.price} 元，又買了一${b.u}${b.n} ${b.price} 元，一共要付多少錢？`;
+          text = pick([
+            `${w}去菜市場，買了一${a.u}${a.n} ${a.price} 元，還有一${b.u}${b.n} ${b.price} 元。兩樣合起來要付幾塊錢？`,
+            `${w}幫家裡買菜：${a.n}一${a.u} ${a.price} 元，${b.n}一${b.u} ${b.price} 元。合起來一共要付幾塊錢？`,
+          ]);
           ans = a.price + b.price; break;
         }
         case 1: {
           const a = item(), pay = payWith(a.price + 1);
-          text = `一${a.u}${a.n}賣 ${a.price} 元，阿公拿出 ${pay} 元，老闆要找回多少錢？`;
+          text = pick([
+            `${w}買一${a.u}${a.n}，${a.price} 元。拿 ${pay} 元給老闆，老闆會找回幾塊錢？`,
+            `菜攤的${a.n}一${a.u} ${a.price} 元，${w}遞給老闆 ${pay} 元，老闆要找回幾塊錢？`,
+          ]);
           ans = pay - a.price; break;
         }
         case 2: {
           const a = item(), qty = rand(2, lv >= 4 ? 6 : 4);
-          text = `${a.n}一${a.u} ${a.price} 元，買了 ${qty} ${a.u}，一共要付多少錢？`;
+          text = pick([
+            `${a.n}一${a.u} ${a.price} 元，${w}想買 ${qty} ${a.u}帶回家，一共要付幾塊錢？`,
+            `家裡的${a.n}用完了，${w}一次買 ${qty} ${a.u}，一${a.u} ${a.price} 元，一共要付幾塊錢？`,
+          ]);
           ans = a.price * qty; break;
         }
         case 3: {
           const a = item(), qty = rand(2, lv >= 4 ? 5 : 3), total = a.price * qty, pay = payWith(total + 1);
-          text = `${a.n}一${a.u} ${a.price} 元，買了 ${qty} ${a.u}，付了 ${pay} 元，要找回多少錢？`;
+          text = `${w}買了 ${qty} ${a.u}${a.n}，一${a.u} ${a.price} 元。拿 ${pay} 元給老闆，老闆會找回幾塊錢？`;
           ans = pay - total; break;
         }
         case 4: {
           const [a, b] = two(); let c; do { c = item(); } while (c.n === a.n || c.n === b.n);
           const total = a.price + b.price + c.price, pay = payWith(total + 1);
-          text = `買了一${a.u}${a.n} ${a.price} 元、一${b.u}${b.n} ${b.price} 元、一${c.u}${c.n} ${c.price} 元，付了 ${pay} 元，要找回多少錢？`;
+          text = `${w}買了${a.n} ${a.price} 元、${b.n} ${b.price} 元、${c.n} ${c.price} 元。拿 ${pay} 元給老闆，會找回幾塊錢？`;
           ans = pay - total; break;
         }
         case 5: {
           const a = item(), want = pick(lv === 1 ? [2] : [2, 4, 6]);
-          text = `${a.n}一${a.u} ${a.price} 元，今天「買一送一」。阿嬤想帶回 ${want} ${a.u}，要付多少錢？`;
+          text = `${a.n}今天「買一送一」，一${a.u} ${a.price} 元。${w}想帶 ${want} ${a.u}回家，要付幾塊錢？`;
           ans = a.price * want / 2; break;
         }
         case 6: {
           const people = lv <= 2 ? 2 : rand(2, 4), each = rand(lv <= 2 ? 10 : 30, lv <= 2 ? 40 : 150);
-          const what = pick(['一箱橘子', '一大袋地瓜', '一盒水果禮盒', '一桌午餐']);
-          text = `${people} 位老朋友一起買了${what}，總共 ${each * people} 元，大家平均分攤，每人要出多少錢？`;
+          const what = pick(['合買一斤好茶葉', '合買一箱橘子', '合買一盒水果禮盒', '一起去吃了一桌午餐']);
+          text = `${people} 位老朋友${what}，一共 ${each * people} 元。大家平分，一個人要出幾塊錢？`;
           ans = each; break;
         }
         case 7: {
           const a = item(), price = round10(a.price * (lv >= 4 ? 2 : 1)), off = pick([9, 8, 5]);
           const offName = { 9: '九折', 8: '八折', 5: '五折（半價）' }[off];
-          text = `一${a.u}${a.n}原價 ${price} 元，今天打${offName}，要付多少錢？`;
+          text = `${a.n}平常一${a.u} ${price} 元，今天打${offName}。${w}買一${a.u}，要付幾塊錢？`;
           ans = price * off / 10; break;
         }
         case 8: {
-          const a = item(), qty = rand(3, 5), unit = a.price;
-          const save = rand(1, Math.max(1, Math.min(6, Math.floor(unit * qty / 20)))) * 5, bundle = unit * qty - save;
-          text = `${a.n}在甲攤一${a.u} ${unit} 元；乙攤 ${qty} ${a.u}一起賣 ${bundle} 元。要買 ${qty} ${a.u}，在乙攤買可以省多少錢？`;
+          const a = item(), qty = rand(3, 5), unitP = a.price;
+          const save = rand(1, Math.max(1, Math.min(6, Math.floor(unitP * qty / 20)))) * 5, bundle = unitP * qty - save;
+          text = `${a.n}巷口賣一${a.u} ${unitP} 元，市場裡 ${qty} ${a.u}算 ${bundle} 元。要買 ${qty} ${a.u}，去市場裡買可以省幾塊錢？`;
           ans = save; break;
         }
-        default: {
+        case 9: {
           // 例：35 元的東西給 105 元，找回整數 70 元
           const a = item();
           if (a.price % 10 === 0) a.price += 5;
           const coins = a.price % 10, bill = payWith(a.price + 1);
-          text = `${a.n}一${a.u} ${a.price} 元。阿公給老闆一張 ${bill} 元，再加 ${coins} 元銅板，老闆要找回多少錢？`;
-          ans = bill + coins - a.price;
+          text = `${a.n}一${a.u} ${a.price} 元。${w}拿 ${bill} 元，再湊 ${coins} 元銅板給老闆，老闆會找回幾塊錢？`;
+          ans = bill + coins - a.price; break;
+        }
+        case 10: {
+          // 還差多少：想買的東西比手上的錢貴
+          icon = '👛';
+          if (lv >= 5) {
+            const a = item(), qty = rand(2, 4), need = a.price * qty, have = rand(Math.ceil(need * 0.4), need - 1);
+            text = `${w}想買 ${qty} ${a.u}${a.n}，一${a.u} ${a.price} 元。錢包裡只有 ${have} 元，還差幾塊錢才夠？`;
+            ans = need - have;
+          } else {
+            const step = lv <= 2 ? 1 : 5;
+            const need = pick([[15, 20, 25, 30], [30, 40, 45, 50], [50, 60, 75, 80, 95], [100, 120, 150, 180, 250]][lv - 1]);
+            const have = rand(Math.ceil(need * 0.3 / step), Math.floor((need - 1) / step)) * step;
+            text = pick([
+              `坐公車去看孫子要 ${need} 元，${w}口袋裡有 ${have} 元，還要再湊幾塊錢才夠？`,
+              `孫子想買一本故事書，要 ${need} 元。存錢筒裡已經有 ${have} 元，還差幾塊錢才夠？`,
+            ]);
+            ans = need - have;
+          }
+          break;
+        }
+        default: {
+          // 數數量：答案是個數，不是錢
+          icon = '🧺';
+          const kind = lv === 1 ? 'add' : lv === 2 ? pick(['add', 'times']) : pick(['times', 'share']);
+          if (kind === 'add') {
+            const f = pick([{ n: '高麗菜', u: '顆' }, { n: '橘子', u: '顆' }, { n: '地瓜', u: '條' }, { n: '雞蛋', u: '顆' }]);
+            const x = rand(2, lv === 1 ? 6 : 12), y = rand(2, lv === 1 ? 4 : 9);
+            text = `菜籃裡已經有 ${x} ${f.u}${f.n}了，${w}再去菜攤補 ${y} ${f.u}，現在一共有幾${f.u}？`;
+            ans = x + y; unit = ` ${f.u}`;
+          } else if (kind === 'times') {
+            const f = pick([{ n: '蛋塔', b: '盒', u: '個', per: [4, 6] }, { n: '包子', b: '籠', u: '個', per: [6, 8, 10] }, { n: '粽子', b: '串', u: '顆', per: [5, 10] }, { n: '橘子', b: '袋', u: '顆', per: [5, 6, 8] }]);
+            const per = pick(f.per), k = rand(2, lv >= 4 ? 6 : 3);
+            text = pick([
+              `${f.n}一${f.b} ${per} ${f.u}，${w}想帶 ${k} ${f.b}去泡茶請鄰居，總共有幾${f.u}？`,
+              `過節了，${w}買了 ${k} ${f.b}${f.n}，一${f.b}有 ${per} ${f.u}，總共有幾${f.u}？`,
+            ]);
+            ans = per * k; unit = ` ${f.u}`;
+          } else {
+            const f = pick([{ n: '橘子', u: '顆' }, { n: '蛋塔', u: '個' }, { n: '餅乾', u: '片' }]);
+            const k = rand(2, lv >= 4 ? 6 : 4), each = rand(2, lv >= 4 ? 8 : 5);
+            text = `孫子拿來 ${each * k} ${f.u}${f.n}，要分給 ${k} 位家人一起吃，一人可以拿到幾${f.u}？`;
+            ans = each; unit = ` ${f.u}`;
+          }
         }
       }
-      return { story: true, text, ans, opts: options(ans), unit: ' 元' };
+      return { story: true, text, ans, opts: options(ans), unit, icon };
     }
 
     // 一步算式題（例：2 × 3 ＝ ？），每級都有加減乘除，數字隨級數變大
@@ -895,7 +951,7 @@
       ui.setScore(`第 ${i + 1} / ${total} 題`);
       ui.feedback('');
       const el = q.story
-        ? h(`<div><div class="question story">🛒 ${q.text}</div><div class="choices"></div></div>`)
+        ? h(`<div><div class="question story">${q.icon} ${q.text}</div><div class="choices"></div></div>`)
         : h(`<div><div class="question">${q.text} ＝ ？</div><div class="choices"></div></div>`);
       say(q.story ? q.text : speakable(q.text) + '，等於多少');
       const ch = el.querySelector('.choices');
