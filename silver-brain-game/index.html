@@ -1321,9 +1321,10 @@
       const b = h(`<button>${t}</button>`);
       b.onclick = () => {
         if (answered) return; answered = true;
-        if (t === ans) { b.classList.add('right'); sfx.good(); ui.feedback(pick(encouragements), 'good'); }
+        // 有開語音提示時唸出答案
+        if (t === ans) { b.classList.add('right'); sfx.good(); const m = pick(encouragements); ui.feedback(m, 'good'); say(`${m}這張圖是${ans}`); }
         else {
-          b.classList.add('wrong'); sfx.bad(); ui.feedback(`這張圖是「${ans}」`, 'bad');
+          b.classList.add('wrong'); sfx.bad(); ui.feedback(`這張圖是「${ans}」`, 'bad'); say(`這張圖是${ans}`);
           ch.children[opts.indexOf(ans)].classList.add('right');
         }
         done(el, t === ans);
@@ -1383,9 +1384,13 @@
         b.querySelector('.seq-no').textContent = at + 1; // 保留長輩自己填的號碼
       });
       el.querySelector('.seq-actions').remove();
-      if (right) { sfx.good(); ui.feedback(pick(encouragements), 'good'); }
+      // 有開語音提示時唸出順序：答對唸長輩排的順序，答錯唸正確順序；可對調的步驟也說一聲
+      const nums = ['一', '二', '三', '四', '五', '六'];
+      const sayOrder = list => list.map((t, k) => `第${nums[k]}，${t}`).join('；');
+      const swapSay = cards.map((c, k) => k && grp[k] === grp[k - 1] ? `。${cards[k - 1][1]}和${c[1]}，先後都可以` : '').join('');
+      if (right) { sfx.good(); const m = pick(encouragements); ui.feedback(m, 'good'); say(`${m}${sayOrder(picked.map(ci => cards[ci][1]))}`); }
       else {
-        sfx.bad(); ui.feedback('順序不太對，正確的順序寫在下面', 'bad');
+        sfx.bad(); ui.feedback('順序不太對，正確的順序寫在下面', 'bad'); say(`順序不太對，正確的順序是：${sayOrder(cards.map(c => c[1]))}${swapSay}`);
         const swaps = cards.map((c, k) => k && grp[k] === grp[k - 1] ? `<span class="seq-swap">（${k}、${k + 1} 先後都可以）</span>` : '').join('');
         box.after(h(`<p class="seq-answer">正確順序：${cards.map((c, k) => `<span>${k + 1}. ${c[1]}</span>`).join('')}${swaps}</p>`));
       }
