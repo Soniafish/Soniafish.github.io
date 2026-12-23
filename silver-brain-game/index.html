@@ -112,9 +112,9 @@
   .choices button.swatch { background: var(--card); border: 4px solid var(--sw); color: var(--ink); position: relative; }
   .choices button.swatch:active, .choices button.swatch.picked { background: var(--sw); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
   .choices button.swatch.light:active, .choices button.swatch.light.picked { color: #2b2620; text-shadow: none; }
-  .choices button.swatch.right, .choices button.swatch.wrong { border-color: var(--sw); outline: 6px solid var(--good); outline-offset: 3px; }
-  .choices button.swatch:not(.picked).right { background: var(--card); color: var(--ink); }
-  .choices button.swatch.wrong { outline-color: var(--bad); background: var(--sw); }
+  /* 答完：選對與選錯的按鈕都填滿自己的顏色，用右上角的 ✓ ✗ 表示對錯 */
+  .choices button.swatch.right, .choices button.swatch.wrong { border-color: var(--sw); background: var(--sw); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+  .choices button.swatch.light.right, .choices button.swatch.light.wrong { color: #2b2620; text-shadow: none; }
   .choices button.swatch.right::after, .choices button.swatch.wrong::after {
     position: absolute; top: 6px; right: 10px; font-size: 1.4rem; width: 1.6em; height: 1.6em; line-height: 1.6em;
     border-radius: 50%; background: #fff; text-shadow: none;
