@@ -115,12 +115,14 @@
   /* 答完：選對與選錯的按鈕都填滿自己的顏色，用右上角的 ✓ ✗ 表示對錯 */
   .choices button.swatch.right, .choices button.swatch.wrong { border-color: var(--sw); background: var(--sw); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
   .choices button.swatch.light.right, .choices button.swatch.light.wrong { color: #2b2620; text-shadow: none; }
-  .choices button.swatch.right::after, .choices button.swatch.wrong::after {
+  /* 算數：答對的按鈕加 ✓、答錯的加 ✗（樣式和看顏色一樣） */
+  .choices.marks button { position: relative; }
+  .choices button.swatch.right::after, .choices button.swatch.wrong::after, .choices.marks button.right::after, .choices.marks button.wrong::after {
     position: absolute; top: 6px; right: 10px; font-size: 1.4rem; width: 1.6em; height: 1.6em; line-height: 1.6em;
     border-radius: 50%; background: #fff; text-shadow: none;
   }
-  .choices button.swatch.right::after { content: '✓'; color: var(--good); }
-  .choices button.swatch.wrong::after { content: '✗'; color: var(--bad); }
+  .choices button.swatch.right::after, .choices.marks button.right::after { content: '✓'; color: var(--good); }
+  .choices button.swatch.wrong::after, .choices.marks button.wrong::after { content: '✗'; color: var(--bad); }
   /* 看圖想一想：答對答錯也用 ✓ ✗ 標示 */
   .scene-opts button, .seq-card { position: relative; }
   .scene-opts button.right::after, .scene-opts button.wrong::after, .seq-card.right::after, .seq-card.wrong::after {
@@ -958,8 +960,8 @@
       ui.setScore(`第 ${i + 1} / ${total} 題`);
       ui.feedback('');
       const el = q.story
-        ? h(`<div><div class="question story">${q.icon} ${q.text}</div><div class="choices"></div></div>`)
-        : h(`<div><div class="question">${q.text} ＝ ？</div><div class="choices"></div></div>`);
+        ? h(`<div><div class="question story">${q.icon} ${q.text}</div><div class="choices marks"></div></div>`)
+        : h(`<div><div class="question">${q.text} ＝ ？</div><div class="choices marks"></div></div>`);
       say(q.story ? q.text : speakable(q.text) + '，等於多少');
       const ch = el.querySelector('.choices');
       let answered = false;
@@ -967,9 +969,12 @@
         const b = h(`<button data-v="${o}">${o}${q.unit}</button>`);
         b.onclick = async () => {
           if (answered) return; answered = true;
-          if (o === q.ans) { score++; b.classList.add('right'); sfx.good(); ui.feedback(pick(encouragements), 'good'); }
+          // 有開語音提示時唸出答案：算式題唸整條算式，應用題唸答案和單位
+          const ansSay = q.story ? `答案是 ${q.ans}${q.unit.trim()}` : `${speakable(q.text)}，等於 ${q.ans}`;
+          if (o === q.ans) { score++; b.classList.add('right'); sfx.good(); const m = pick(encouragements); ui.feedback(m, 'good'); say(`${m}${ansSay}`); }
           else {
-            b.classList.add('wrong'); sfx.bad(); ui.feedback(`${pick(comfort)}，答案是 ${q.ans}${q.unit}`, 'bad');
+            const m = pick(comfort), sep = /[！？]$/.test(m) ? '' : '，';
+            b.classList.add('wrong'); sfx.bad(); ui.feedback(`${m}${sep}答案是 ${q.ans}${q.unit}`, 'bad'); say(`${m}${sep}${ansSay}`);
             [...ch.children].find(x => +x.dataset.v === q.ans).classList.add('right');
           }
           i++; el.querySelector('.keyhint')?.remove();
