@@ -257,6 +257,7 @@
     .question { font-size: 2.4rem; }
     .stroop-word { font-size: 3.4rem; }
     .mcard { font-size: 2rem; }
+    .cards { gap: 8px; }
   }
   /* === 方案 C：原色系純淨微調（排版與呼吸感） === */
   button { border-width: 1.5px; border-radius: 12px; transition: border-color .15s ease, background-color .15s ease, transform .08s ease; }
@@ -712,13 +713,18 @@
   function gameMatch(g, sid) {
     const lv = getLevel(g.id);
     const pairs = [3, 4, 6, 8, 10, 12, 14, 16][lv - 1];
-    const cols = pairs <= 3 ? 3 : pairs <= 8 ? 4 : pairs <= 10 ? 5 : pairs / 2;
-    const pool = shuffle(['🍎','🌸','🐟','🍵','🐱','🌙','🎈','🍌','🚲','🌻','🐢','☂️','🍊','🐶','🍇','🌽','🐝','🍄']).slice(0, pairs);
+    // 手機畫面窄，一排最多 5 張，牌才不會超出螢幕（牌太多時寧可往下捲，也不要把牌縮得太小）
+    const narrow = matchMedia('(max-width: 520px)').matches;
+    const cols = Math.min(pairs <= 3 ? 3 : pairs <= 8 ? 4 : pairs <= 10 ? 5 : pairs / 2, narrow ? 5 : 99);
+    // 16 種牌面：每張主色或形狀都不同，避免縮小後看錯；都是 2017 年以前就有的 emoji，舊手機也看得到
+    const FACES = { '🍎': '蘋果', '🍌': '香蕉', '🍉': '西瓜', '🍆': '茄子', '🥕': '紅蘿蔔', '🥚': '雞蛋', '🍵': '茶', '🍞': '吐司',
+                    '🐟': '魚', '🐢': '烏龜', '🐔': '雞', '🐷': '豬', '🌻': '向日葵', '🏠': '房子', '👟': '球鞋', '⚽': '足球' };
+    const pool = shuffle(Object.keys(FACES)).slice(0, pairs);
     const deck = shuffle([...pool, ...pool]);
     const rows = Math.ceil(pairs * 2 / cols);
     const ui = shell(g);
     // 依螢幕高度縮放，讓所有牌都不用捲動就看得到
-    const grid = h(`<div class="cards" style="grid-template-columns:repeat(${cols},1fr); max-width:min(${cols > 5 ? 760 : 620}px, calc((100dvh - 280px) * ${cols} / ${rows}))"></div>`);
+    const grid = h(`<div class="cards" style="grid-template-columns:repeat(${cols},minmax(0,1fr)); max-width:min(${cols > 5 ? 760 : 620}px, calc((100dvh - 280px) * ${cols} / ${rows}))"></div>`);
     ui.feedback('點一張牌翻開，再找出一樣的另一張');
     ui.body.appendChild(grid);
     say('翻牌配對，找出相同的兩張牌');
@@ -737,6 +743,7 @@
         if (a.textContent === c.textContent) {
           a.classList.replace('open', 'done'); c.classList.replace('open', 'done');
           done++; sfx.good(); ui.feedback(pick(encouragements), 'good');
+          say(FACES[a.textContent]); // 有開語音提示時，唸出配對到的東西
           if (done === pairs) {
             await wait(900); if (sid !== session) return;
             // 最少需要 pairs 次；以嘗試次數換算分數
